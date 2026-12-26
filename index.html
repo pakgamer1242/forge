@@ -1,146 +1,162 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Forge Console</title>
-<meta name="description" content="A holographic 3D builder controlled by hand gestures and voice. Runs in the browser with a free, local AI assistant (Ollama).">
-<meta name="theme-color" content="#04100f">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9B%A0%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><title>Forge Console</title>
+<meta name="claude:search" content="A holographic 3D builder you control with hand gestures through a webcam, plus voice and typed commands. Pull cubes, spheres, cones and other shapes out of a dock with a pinch, place them in 3D space, resize and twist with two hands, drop them in the trash. Sci-fi lab computer interface, gesture-controlled CAD sandbox. Includes a talking AI assistant you wake by saying its name, which can answer questions and build scenes for you. Works with mouse and touch too.">
+<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap">
 <style>
-/* Layout: one-screen console. Glass stage with a shape dock on its left edge and a trash zone bottom-right; command console and readout on the right; control bar below. */
+/* Blue chip look: navy board with faint circuit traces, panels drawn as chip packages (pins on both sides), chamfered buttons, an arc-reactor mark. Layout: glass stage with dock left and trash bottom-right, console + readout column right, control bar below. */
 :root {
-  --bg: #04100f;
-  --bg2: #07201d;
-  --ink: #c9fff3;
-  --dim: #6fa89d;
-  --hl: #3dffd6;
-  --line: rgba(61, 255, 214, .28);
-  --glass: rgba(61, 255, 214, .05);
+  --bg: #020a1a;
+  --ink: #d6ecff;
+  --dim: #7ea3c9;
+  --hl: #35b6ff;
+  --line: rgba(53, 182, 255, .34);
+  --glass: rgba(53, 182, 255, .07);
+  --glow: rgba(53, 182, 255, .4);
   --warn: #ffb347;
   --bad: #ff6f6f;
   --display: "Rajdhani", "Arial Narrow", sans-serif;
   --mono: "Share Tech Mono", ui-monospace, Menlo, monospace;
+  --cut: 10px;
   color-scheme: dark;
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  :root { --glass: color-mix(in srgb, var(--hl) 8%, transparent); --glow: color-mix(in srgb, var(--hl) 42%, transparent); }
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body {
   margin: 0;
-  background: radial-gradient(120% 80% at 70% 0%, var(--bg2), var(--bg) 60%);
+  background: radial-gradient(90% 70% at 78% -10%, #0c2f6d 0%, transparent 62%), radial-gradient(70% 60% at 0% 100%, #061f4a 0%, transparent 58%), var(--bg);
   color: var(--ink);
   font-family: var(--display);
   font-size: 16px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 12px;
+  padding-block: 14px;
   overflow-x: hidden;
 }
-.app { height: 100%; min-height: 600px; display: grid; grid-template-rows: auto 1fr auto; gap: 12px; max-width: 1320px; margin: 0 auto; }
-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.brand { font-size: 1.6rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; }
-.brand small { font-family: var(--mono); font-weight: 400; font-size: .72rem; letter-spacing: .12em; color: var(--dim); margin-left: .8em; }
-.chip { font-family: var(--mono); font-size: .78rem; letter-spacing: .08em; border: 1px solid var(--line); padding: 5px 10px; color: var(--hl); background: var(--glass); }
-.chip.warn { color: var(--warn); border-color: rgba(255,179,71,.4); }
+body::before { content: ""; position: fixed; inset: 0; background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScyMjAnIGhlaWdodD0nMjIwJyB2aWV3Qm94PScwIDAgMjIwIDIyMCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjMzViNmZmJyBzdHJva2Utb3BhY2l0eT0nLjE0JyBzdHJva2Utd2lkdGg9JzEuMic+PHBhdGggZD0nTTAgNDBoNjBsMjAgMjBoNTBNMCAxMjBoMzBsMjUtMjVoNzBsMjAgMjBoNzVNOTAgMjIwdi01MGwyMC0yMGgxMTBNMTUwIDB2MzVsMjAgMjBoNTBNMzAgMjIwdi0zMGwyNS0yNU0xODAgMjIwdi0yMGwxNS0xNWgyNScvPjxnIGZpbGw9JyMwMjBhMWEnPjxjaXJjbGUgY3g9JzEzMCcgY3k9JzYwJyByPSczJy8+PGNpcmNsZSBjeD0nMjIwJyBjeT0nMTE1JyByPSczJy8+PGNpcmNsZSBjeD0nNTUnIGN5PSc5NScgcj0nMycvPjxjaXJjbGUgY3g9JzIyMCcgY3k9JzE1MCcgcj0nMycvPjxjaXJjbGUgY3g9JzU1JyBjeT0nMTY1JyByPSczJy8+PGNpcmNsZSBjeD0nMjIwJyBjeT0nNTUnIHI9JzMnLz48L2c+PC9zdmc+"); background-size: 220px 220px; pointer-events: none; z-index: 0; }
+.app { position: relative; z-index: 1; height: 100%; min-height: 620px; display: grid; grid-template-rows: auto 1fr auto; gap: 14px; max-width: 1340px; margin: 0 auto; }
 
-.main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; min-height: 0; }
-.stage { position: relative; min-height: 380px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(61,255,214,.07), rgba(61,255,214,.015)); overflow: hidden; touch-action: none; cursor: crosshair; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--line); position: relative; }
+header::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 140px; height: 2px; background: var(--hl); box-shadow: 0 0 10px var(--hl); }
+.brand { display: flex; align-items: center; gap: 14px; font-size: 1.65rem; font-weight: 700; letter-spacing: .26em; text-transform: uppercase; line-height: 1.05; }
+.brand small { display: block; font-family: var(--mono); font-weight: 400; font-size: .7rem; letter-spacing: .2em; color: var(--dim); margin-top: 3px; }
+.reactor { position: relative; flex: none; width: 38px; height: 38px; border-radius: 50%;
+  background: radial-gradient(circle, #eaf8ff 0 9%, var(--hl) 10% 21%, transparent 23% 38%, var(--hl) 39% 43%, transparent 45% 62%, var(--hl) 63% 68%, transparent 70%);
+  box-shadow: 0 0 16px var(--glow), inset 0 0 10px var(--glow); }
+.reactor::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(var(--hl) 0 7deg, transparent 7deg 30deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 46%, #000 48% 60%, transparent 62%); mask: radial-gradient(circle, transparent 0 46%, #000 48% 60%, transparent 62%); animation: spin 18s linear infinite; }
+.chip { --cut: 7px; font-family: var(--mono); font-size: .78rem; letter-spacing: .1em; padding: 6px 14px 6px 12px; color: var(--hl); background: var(--glass); box-shadow: inset 0 0 0 1px var(--line);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+.chip::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 9px; box-shadow: 0 0 8px currentColor; animation: pulse 2.2s ease-in-out infinite; vertical-align: 1px; }
+.chip.warn { color: var(--warn); }
+
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 312px; gap: 16px; min-height: 0; }
+.stage { position: relative; min-height: 400px; border: 1px solid var(--line); overflow: hidden; touch-action: none; cursor: crosshair;
+  background: radial-gradient(58% 54% at 50% 54%, rgba(53,182,255,.20), rgba(3,12,32,.55) 72%), linear-gradient(180deg, rgba(4,18,48,.86), rgba(2,8,22,.94));
+  box-shadow: inset 0 0 60px rgba(53,182,255,.07), 0 0 24px rgba(53,182,255,.08); }
 .stage.grabbing { cursor: grabbing; }
+.stage::before { content: ""; position: absolute; left: 40px; right: 40px; top: 6px; height: 7px; pointer-events: none; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 12px); }
+.stage::after { content: ""; position: absolute; left: 0; right: 0; top: -90px; height: 90px; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(53,182,255,.11), transparent); animation: sweep 7s linear infinite; }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #ov { pointer-events: none; }
-.corner { position: absolute; width: 18px; height: 18px; border: 2px solid var(--hl); pointer-events: none; }
+.reticle { position: absolute; left: 50%; top: 54%; width: min(82%, 600px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid var(--line); pointer-events: none; opacity: .75; animation: spin 90s linear infinite; }
+.reticle::before { content: ""; position: absolute; inset: 11%; border-radius: 50%; border: 1px dashed var(--line); }
+.reticle::after { content: ""; position: absolute; inset: 0; opacity: .4;
+  background: linear-gradient(var(--line), var(--line)) 50% 0 / 1px 100% no-repeat, linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat; }
+.corner { position: absolute; width: 24px; height: 24px; border: 2px solid var(--hl); pointer-events: none; filter: drop-shadow(0 0 4px var(--hl)); z-index: 3; }
 .corner.tl { top: 8px; left: 8px; border-right: 0; border-bottom: 0; }
 .corner.tr { top: 8px; right: 8px; border-left: 0; border-bottom: 0; }
 .corner.bl { bottom: 8px; left: 8px; border-right: 0; border-top: 0; }
 .corner.br { bottom: 8px; right: 8px; border-left: 0; border-top: 0; }
-.hint { position: absolute; left: 90px; right: 90px; bottom: 12px; font-family: var(--mono); font-size: .74rem; letter-spacing: .05em; color: var(--dim); text-align: center; pointer-events: none; }
-#cam { position: absolute; right: 14px; top: 14px; width: 150px; aspect-ratio: 4/3; object-fit: cover; transform: scaleX(-1); border: 1px solid var(--line); opacity: .5; display: none; background: #000; pointer-events: none; }
+.hint { position: absolute; left: 96px; right: 120px; bottom: 14px; font-family: var(--mono); font-size: .74rem; letter-spacing: .05em; color: var(--dim); text-align: center; pointer-events: none; z-index: 2; }
+#cam { position: absolute; right: 16px; top: 18px; width: 150px; aspect-ratio: 4/3; object-fit: cover; transform: scaleX(-1); border: 1px solid var(--hl); box-shadow: 0 0 14px var(--glow); opacity: .6; display: none; background: #000; pointer-events: none; z-index: 2; }
 .stage.cam #cam { display: block; }
-.tag { position: absolute; top: 14px; left: 100px; font-family: var(--mono); font-size: .78rem; color: var(--hl); letter-spacing: .08em; pointer-events: none; min-height: 1em; }
+.tag { position: absolute; top: 20px; left: 100px; font-family: var(--mono); font-size: .8rem; color: var(--hl); letter-spacing: .1em; pointer-events: none; min-height: 1em; z-index: 2; text-shadow: 0 0 8px var(--glow); }
 
-.dock { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); display: grid; gap: 8px; z-index: 2; }
-.dock button { width: 64px; height: 64px; display: grid; place-items: center; align-content: center; gap: 2px; font: inherit; font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--hl); background: rgba(4,16,15,.55); border: 1px solid var(--line); cursor: pointer; padding: 0; }
+.dock { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); display: grid; gap: 8px; z-index: 2; }
+.dock button, .bar button, .cmd button, .mini { --cut: 9px; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+.dock button { width: 66px; height: 66px; display: grid; place-items: center; align-content: center; gap: 2px; font: inherit; font-size: .66rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--hl); padding: 0; cursor: pointer; border: 0;
+  background: linear-gradient(135deg, rgba(53,182,255,.22), rgba(3,14,38,.9)); box-shadow: inset 0 0 0 1px var(--line); }
 .dock button svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
-.dock button:hover, .dock button.hot { background: rgba(61,255,214,.18); border-color: var(--hl); box-shadow: 0 0 18px rgba(61,255,214,.35); }
-.trash { position: absolute; right: 14px; bottom: 14px; width: 92px; height: 64px; display: grid; place-items: center; font-weight: 700; letter-spacing: .2em; font-size: .72rem; color: var(--bad); border: 1px dashed rgba(255,111,111,.55); background: rgba(255,111,111,.06); z-index: 2; pointer-events: none; }
-.trash.hot { background: rgba(255,111,111,.28); box-shadow: 0 0 22px rgba(255,111,111,.5); color: #fff; }
+.dock button:hover, .dock button.hot { background: linear-gradient(135deg, rgba(53,182,255,.5), rgba(8,40,95,.95)); color: #fff; box-shadow: inset 0 0 0 1px var(--hl), inset 0 0 18px var(--glow); }
+.trash { position: absolute; right: 16px; bottom: 16px; width: 96px; height: 62px; display: grid; place-items: center; font-weight: 700; letter-spacing: .24em; font-size: .72rem; color: var(--bad); border: 1px dashed rgba(255,111,111,.6); background: rgba(255,111,111,.07); z-index: 2; pointer-events: none; }
+.trash.hot { background: rgba(255,111,111,.3); box-shadow: 0 0 24px rgba(255,111,111,.55); color: #fff; }
 
-aside { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
-.panel { border: 1px solid var(--line); background: var(--glass); padding: 12px; }
-.panel h2 { margin: 0 0 8px; font-size: .8rem; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--dim); }
-.log { font-family: var(--mono); font-size: .8rem; line-height: 1.45; height: 138px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
+aside { display: flex; flex-direction: column; gap: 16px; min-height: 0; overflow-y: auto; padding: 2px 8px 2px 8px; }
+.panel { position: relative; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(7,28,68,.82), rgba(3,14,36,.88)); padding: 14px 14px 12px; box-shadow: inset 0 0 30px rgba(53,182,255,.05); }
+.panel::before, .panel::after { content: ""; position: absolute; top: 16px; bottom: 16px; width: 5px; pointer-events: none; background: repeating-linear-gradient(180deg, var(--hl) 0 3px, transparent 3px 11px); opacity: .55; }
+.panel::before { left: -6px; }
+.panel::after { right: -6px; }
+.panel h2 { display: flex; align-items: center; gap: 9px; margin: 0 0 10px; font-size: .8rem; font-weight: 700; letter-spacing: .26em; text-transform: uppercase; color: var(--hl); }
+.panel h2::before { content: ""; width: 9px; height: 9px; border: 1.5px solid var(--hl); border-radius: 50%; box-shadow: 0 0 8px var(--glow); }
+.panel h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
+.log { font-family: var(--mono); font-size: .8rem; line-height: 1.45; height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; padding: 8px 10px; background: rgba(0,6,20,.55); border-left: 2px solid var(--hl); }
 .log div { overflow-wrap: anywhere; }
 .log .me { color: var(--dim); }
-.log .ai { color: var(--hl); }
+.log .ai { color: #8fd8ff; }
 .cmd { display: flex; gap: 6px; }
-.talk { width: 100%; font: inherit; font-weight: 700; letter-spacing: .08em; font-size: .9rem; color: var(--ink); background: var(--glass); border: 1px solid var(--line); padding: 12px; cursor: pointer; }
-.talk[aria-pressed="true"] { border-color: var(--hl); color: var(--hl); box-shadow: 0 0 0 1px var(--hl) inset; animation: pulse 1.6s ease-in-out infinite; }
-.talk:focus-visible { outline: 2px solid var(--warn); outline-offset: 2px; }
-.talk:disabled { opacity: .5; cursor: not-allowed; }
-.heard { font-family: var(--mono); font-size: .8rem; color: var(--dim); margin: 8px 0 0; min-height: 1.2em; overflow-wrap: anywhere; }
-@keyframes pulse { 50% { box-shadow: 0 0 0 4px rgba(127,127,127,0) inset, 0 0 14px var(--hl); } }
-@media (prefers-reduced-motion: reduce) { .talk[aria-pressed="true"] { animation: none; } }
-.cmd input { flex: 1; min-width: 0; font: inherit; font-family: var(--mono); font-size: .85rem; color: var(--ink); background: rgba(0,0,0,.35); border: 1px solid var(--line); padding: 8px 10px; }
-.cmd input:focus-visible { outline: 2px solid var(--warn); outline-offset: 1px; }
-.cmd button { font: inherit; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: .8rem; color: var(--ink); background: var(--glass); border: 1px solid var(--line); padding: 0 12px; cursor: pointer; }
-.read { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-family: var(--mono); font-size: .82rem; margin: 0; }
+.cmd input, .cmd select { flex: 1; min-width: 0; font: inherit; font-family: var(--mono); font-size: .85rem; color: var(--ink); background: rgba(0,6,20,.6); border: 1px solid var(--line); padding: 8px 10px; }
+.cmd input:focus-visible, .cmd select:focus-visible, .fld > *:focus-visible { outline: 2px solid var(--warn); outline-offset: 1px; }
+.cmd button, .mini { font: inherit; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: .8rem; color: var(--ink); border: 0; padding: 0 14px; cursor: pointer; background: linear-gradient(135deg, rgba(53,182,255,.3), rgba(6,26,66,.9)); box-shadow: inset 0 0 0 1px var(--line); }
+.mini { padding: 7px 14px; margin-bottom: 8px; }
+.cmd button:hover, .mini:hover { background: linear-gradient(135deg, rgba(53,182,255,.6), rgba(8,40,95,.95)); }
+.read { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-family: var(--mono); font-size: .82rem; margin: 0; }
+.read dt, .read dd { padding-bottom: 4px; border-bottom: 1px dotted rgba(126,163,201,.28); }
 .read dt { color: var(--dim); }
 .read dd { margin: 0; text-align: right; color: var(--hl); font-variant-numeric: tabular-nums; }
-.gest { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: .95rem; line-height: 1.25; }
+.gest { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: .95rem; line-height: 1.25; color: var(--ink); }
+.gest li { padding-left: 14px; position: relative; }
+.gest li::before { content: ""; position: absolute; left: 0; top: .5em; width: 6px; height: 6px; background: var(--hl); box-shadow: 0 0 6px var(--glow); }
 .gest b { color: var(--hl); letter-spacing: .08em; text-transform: uppercase; font-size: .8rem; margin-right: 4px; }
-
-.bar { display: flex; flex-wrap: wrap; gap: 8px; }
-.bar button { font: inherit; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; font-size: .9rem; color: var(--ink); background: var(--glass); border: 1px solid var(--line); padding: 10px 16px; cursor: pointer; }
-.bar button:hover { background: rgba(61,255,214,.14); border-color: var(--hl); }
-.bar button.on { color: #02110f; background: var(--hl); border-color: var(--hl); }
-.bar button[hidden] { display: none; }
-button:focus-visible { outline: 2px solid var(--warn); outline-offset: 2px; }
-
-.state { margin: 0 0 8px; font-family: var(--mono); font-size: .8rem; color: var(--hl); }
-.chk { display: flex; gap: 8px; align-items: center; font-size: .95rem; margin-bottom: 8px; cursor: pointer; }
+.fld { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: .95rem; }
+.fld > select, .fld > input[type=text] { flex: 1; min-width: 0; font-family: var(--mono); font-size: .8rem; color: var(--ink); background: rgba(0,6,20,.6); border: 1px solid var(--line); padding: 6px; }
+.fld > input[type=range] { flex: 1; min-width: 0; accent-color: var(--hl); }
+.chk { display: flex; gap: 8px; align-items: center; font-size: .95rem; margin-bottom: 10px; cursor: pointer; }
 .chk input { accent-color: var(--hl); width: 16px; height: 16px; }
+.state { margin: 0 0 10px; font-family: var(--mono); font-size: .8rem; color: var(--hl); }
 .fine { margin: 6px 0 0; font-size: .82rem; color: var(--dim); line-height: 1.3; }
+
+.bar { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.bar button { font: inherit; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; font-size: .9rem; color: var(--ink); border: 0; padding: 11px 20px; cursor: pointer;
+  background: linear-gradient(135deg, rgba(53,182,255,.24), rgba(4,18,48,.92)); box-shadow: inset 0 0 0 1px var(--line); }
+.bar button:hover { background: linear-gradient(135deg, rgba(53,182,255,.55), rgba(8,40,95,.95)); box-shadow: inset 0 0 0 1px var(--hl), inset 0 0 16px var(--glow); }
+.bar button.on { color: #021024; background: var(--hl); box-shadow: 0 0 0 1px var(--hl); }
+.bar button[hidden] { display: none; }
+button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--warn); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes sweep { to { top: 100%; } }
+@keyframes pulse { 50% { opacity: .35; } }
+.reticle { animation-name: reticle-spin; }
+@keyframes reticle-spin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+
 @media (max-width: 860px) {
   body { overflow-y: auto; }
   .app { height: auto; grid-template-rows: auto auto auto; }
   .main { grid-template-columns: minmax(0, 1fr); }
   .stage { height: 64vh; min-height: 360px; }
-  .dock button { width: 50px; height: 50px; font-size: 0; }
+  .dock button { width: 52px; height: 52px; font-size: 0; }
   .dock button svg { width: 26px; height: 26px; }
   #cam { width: 96px; }
-  .hint { left: 76px; right: 110px; font-size: .68rem; }
-  .tag { left: 76px; }
+  .hint { left: 82px; right: 112px; font-size: .68rem; }
+  .tag { left: 82px; }
   aside { overflow: visible; }
+  .brand { font-size: 1.3rem; letter-spacing: .2em; }
 }
-@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
-@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes breathe { 50% { opacity: .35; transform: scale(1.25); } }
-@keyframes sweep { from { top: -90px; } to { top: 100%; } }
-@keyframes glow { 50% { text-shadow: 0 0 16px var(--hl); } }
-@keyframes blip { 50% { opacity: .25; transform: scale(.7); } }
-header { animation: rise .5s both; }
-aside .panel { animation: rise .6s cubic-bezier(.2,.7,.2,1) both; }
-aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { animation-delay: .2s; } aside .panel:nth-child(4) { animation-delay: .3s; }
-.corner { animation: breathe 3.2s ease-in-out infinite; }
-.stage::after { content: ""; position: absolute; left: 0; right: 0; height: 90px; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(61,255,214,.08), transparent); animation: sweep 7s linear infinite; }
-.brand { animation: glow 4s ease-in-out infinite; }
-.state::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--hl); animation: blip 1.8s ease-in-out infinite; }
-.log div { animation: rise .3s both; }
-.dock button, .bar button { transition: transform .15s, box-shadow .15s, background .15s, border-color .15s; }
-.dock button:hover { transform: translateX(4px) scale(1.06); }
-.bar button:hover { transform: translateY(-2px); } .bar button:active { transform: scale(.97); }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .reactor::after, .reticle, .stage::after, .chip::before { animation: none; } }
 </style>
 
 <div class="app">
   <header>
-    <div class="brand">Forge Console<small>GESTURE-BUILT 3D</small></div>
+    <div class="brand"><span class="reactor" aria-hidden="true"></span><span>Forge Console<small>GESTURE-BUILT 3D</small></span></div>
     <div class="chip" id="status">MOUSE MODE</div>
   </header>
 
   <div class="main">
     <section class="stage" id="stage" aria-label="Build space">
+      <div class="reticle" aria-hidden="true"></div>
       <canvas id="gl"></canvas>
       <canvas id="ov"></canvas>
       <video id="cam" playsinline muted></video>
@@ -162,15 +178,23 @@ aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { 
       <div class="panel">
         <h2>Console</h2>
         <div class="log" id="log" aria-live="polite"></div>
-        <button class="talk" id="talk" type="button" aria-pressed="false">Start listening</button>
-        <p class="heard" id="heardLine">Say &ldquo;Forge, add a red cube&rdquo;</p>
+        <form class="cmd" id="cmdForm" autocomplete="off">
+          <input id="cmdIn" type="text" placeholder="Ask or give a command" aria-label="Command">
+          <button type="submit">Run</button>
+        </form>
       </div>
       <div class="panel">
         <h2>Assistant</h2>
-        <p class="state" id="aiState">AI: checking for local Ollama...</p>
-        <label class="chk"><input type="checkbox" id="wakeChk" checked> Only react when I say &ldquo;Forge&rdquo;</label>
-        <p class="fine">Powered by Ollama + Qwen 2.5 3B. Free local AI: no API key, subscription or usage fees. First-time model download required.</p>
-        <p class="fine">Setup: install Ollama, then run <b>ollama pull qwen2.5:3b</b> in Command Prompt. Keep Ollama running while using Forge. If the browser blocks the connection, set OLLAMA_ORIGINS=* and restart Ollama.</p>
+        <p class="state" id="aiState">AI: checking...</p>
+        <label class="chk"><input type="checkbox" id="wakeChk" checked> Only react when I say &ldquo;Forge&rdquo; or &ldquo;Jarvis&rdquo;</label>
+        <label class="fld">Voice <select id="voiceSel" aria-label="Voice"></select></label>
+        <label class="fld">Pitch <input id="pitchR" type="range" min="0.5" max="1.4" step="0.05" value="1"></label>
+        <label class="fld">Call me <input id="titleIn" type="text" maxlength="16" value="sir"></label>
+        <button id="voiceTest" class="mini" type="button">Test voice</button>
+        <div id="keyRow" hidden>
+          <div class="cmd"><select id="olModel" aria-label="Ollama model"></select><button id="olBtn" type="button">Connect</button></div>
+          <p class="fine" id="olNote">Runs on your own computer with Ollama. Free, no usage limits, nothing leaves your machine.</p>
+        </div>
       </div>
       <div class="panel">
         <h2>Readout</h2>
@@ -235,12 +259,12 @@ aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { 
       target.z + view.dist * Math.cos(view.pitch) * Math.cos(view.yaw));
     camera.lookAt(target);
   }
-  var PALETTE = { cyan: 0x3dffd6, amber: 0xffb347, orange: 0xff8a3d, pink: 0xff6f91, blue: 0x8fb8ff, white: 0xeafffb, red: 0xff4d4d, green: 0x6dff6a, purple: 0xb388ff, yellow: 0xffe94d };
+  var PALETTE = { cyan: 0x35b6ff, amber: 0xffb347, orange: 0xff8a3d, pink: 0xff6f91, blue: 0x8fb8ff, white: 0xeafffb, red: 0xff4d4d, green: 0x6dff6a, purple: 0xb388ff, yellow: 0xffe94d };
   var CYCLE = ['cyan', 'amber', 'pink', 'blue', 'green', 'purple', 'red', 'white'];
   var cycleIdx = 0, curColor = PALETTE.cyan;
 
-  var floorMat = new THREE.LineBasicMaterial({ color: 0x3dffd6, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
-  var floor = new THREE.GridHelper(16, 32, 0x3dffd6, 0x3dffd6); floor.material = floorMat; floor.position.y = -2.5; scene.add(floor);
+  var floorMat = new THREE.LineBasicMaterial({ color: 0x35b6ff, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false });
+  var floor = new THREE.GridHelper(16, 32, 0x35b6ff, 0x35b6ff); floor.material = floorMat; floor.position.y = -2.5; scene.add(floor);
 
   var timeU = { value: 0 }, scanU = { value: 1 };
   var VERT = 'varying vec3 vN; varying vec3 vV; varying float vY;' +
@@ -330,25 +354,6 @@ aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { 
     var top = makeObj('cone', PALETTE.amber); top.group.position.set(0, 0.85, 0);
     var ring = makeObj('torus', PALETTE.pink); ring.group.position.set(0, -0.6, 0); ring.group.rotation.x = PI / 2; ring.group.scale.setScalar(1.5);
     return 'starter';
-  }
-
-  /* ---------- ambient life: drifting dust and idle camera drift ---------- */
-  var dustN = 260, dpos = new Float32Array(dustN * 3), dspd = [], dgeo = new THREE.BufferGeometry();
-  for (var di = 0; di < dustN; di++) { dpos[di * 3] = (Math.random() - 0.5) * 22; dpos[di * 3 + 1] = Math.random() * 9 - 1; dpos[di * 3 + 2] = (Math.random() - 0.5) * 22; dspd.push(0.12 + Math.random() * 0.3); }
-  dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
-  var dust = new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0x3dffd6, size: 0.07, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
-  scene.add(dust);
-  var lastActive = performance.now();
-  ['pointerdown', 'pointermove', 'wheel', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function () { lastActive = performance.now(); }, { passive: true }); });
-  function animateAlive(dt, now) {
-    var arr = dgeo.attributes.position.array;
-    for (var i = 0; i < dustN; i++) {
-      arr[i * 3 + 1] += dspd[i] * dt; arr[i * 3] += Math.sin(now / 1800 + i) * 0.004;
-      if (arr[i * 3 + 1] > 8) arr[i * 3 + 1] = -1;
-    }
-    dgeo.attributes.position.needsUpdate = true; dust.material.color.set(curColor);
-    var down = Object.keys(slots).some(function (k) { return slots[k].down; });
-    if (!down && now - lastActive > 6000) view.yaw += dt * 0.07;
   }
 
   /* ---------- input slots (mouse, touch, hands all share one engine) ---------- */
@@ -468,54 +473,26 @@ aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { 
   var octx = ov.getContext('2d'), handPinch = {};
   var LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 
-  function OneEuro(mc, b) { this.mc = mc; this.b = b; this.x = null; this.dx = 0; this.t = 0; }
-  OneEuro.prototype.f = function (v, t) {
-    if (this.x === null) { this.x = v; this.t = t; return v; }
-    var dt = Math.max((t - this.t) / 1000, 0.004); this.t = t;
-    var al = function (c) { var q = 6.2832 * c * dt; return q / (q + 1); };
-    this.dx += al(1) * ((v - this.x) / dt - this.dx);
-    this.x += al(this.mc + this.b * Math.abs(this.dx)) * (v - this.x); return this.x;
-  };
-  var hstate = {};
-  function newHS() { var f = []; for (var i = 0; i < 21; i++) f.push([new OneEuro(1.6, 0.02), new OneEuro(1.6, 0.02)]); return { f: f, pd: null, sz: 0, flip: 0, last: null, trail: [], seen: 0 }; }
-  function mapX(v) { return Math.min(1, Math.max(0, (1 - v - 0.12) / 0.76)); }
-  function mapY(v) { return Math.min(1, Math.max(0, (v - 0.08) / 0.76)); }
-
   function onHands(res) {
-    var now = performance.now(), w = stage.clientWidth, h = stage.clientHeight, list = res.multiHandLandmarks || [], labels = res.multiHandedness || [];
+    var w = stage.clientWidth, h = stage.clientHeight, list = res.multiHandLandmarks || [], labels = res.multiHandedness || [];
     octx.clearRect(0, 0, w, h);
     var col = '#' + new THREE.Color(PALETTE[CYCLE[cycleIdx]]).getHexString(), seen = {}, used = {};
     list.slice(0, 2).forEach(function (lm, i) {
       var id = (labels[i] && labels[i].label === 'Left') ? 'L' : 'R'; if (used[id]) id = id === 'L' ? 'R' : 'L'; used[id] = true; seen[id] = true;
-      var st = hstate[id] || (hstate[id] = newHS()); st.seen = now;
-      var pts = lm.map(function (q, k) { return { x: st.f[k][0].f(mapX(q.x) * w, now), y: st.f[k][1].f(mapY(q.y) * h, now) }; });
-      var size = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y) || 0.1; st.sz = st.sz ? st.sz + (size - st.sz) * 0.3 : size;
-      var raw = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y) / size;
-      st.pd = st.pd === null ? raw : st.pd + (raw - st.pd) * 0.6;
-      var want = handPinch[id] ? st.pd < 0.5 : st.pd < 0.32, cur = !!handPinch[id];
-      if (want !== cur) { if (++st.flip >= 2) { handPinch[id] = want; st.flip = 0; } } else st.flip = 0;
-      var pinched = !!handPinch[id], a = pts[4], b = pts[8], c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      if (pinched && st.pd > 0.38 && st.last) c = st.last; else st.last = c;
-      var close = Math.max(0, Math.min(1, 1 - (st.pd - 0.2) / 0.5));
-      octx.save(); octx.strokeStyle = col; octx.fillStyle = col; octx.shadowColor = col; octx.shadowBlur = 10;
-      octx.globalAlpha = 0.5; octx.lineWidth = 2;
-      octx.beginPath(); LINKS.forEach(function (l) { octx.moveTo(pts[l[0]].x, pts[l[0]].y); octx.lineTo(pts[l[1]].x, pts[l[1]].y); }); octx.stroke();
-      octx.globalAlpha = 0.9;
-      for (var k = 0; k < 21; k++) { octx.beginPath(); octx.arc(pts[k].x, pts[k].y, k % 4 === 0 ? 4 : 2.5, 0, 7); octx.fill(); }
-      st.trail.push({ x: c.x, y: c.y }); if (st.trail.length > 14) st.trail.shift();
-      st.trail.forEach(function (q, j) { octx.globalAlpha = j / st.trail.length * 0.5; octx.beginPath(); octx.arc(q.x, q.y, 1 + 4 * j / st.trail.length, 0, 7); octx.fill(); });
-      octx.globalAlpha = 1; octx.lineWidth = pinched ? 4 : 2; octx.beginPath(); octx.arc(c.x, c.y, pinched ? 10 : 20 - close * 9, 0, 7); octx.stroke();
-      if (pinched) { octx.globalAlpha = 0.25; octx.beginPath(); octx.arc(c.x, c.y, 10, 0, 7); octx.fill(); }
-      octx.restore();
-      setSlot(id, c.x, c.y, st.sz, pinched);
+      var P = function (k) { return { x: (1 - lm[k].x) * w, y: lm[k].y * h }; };
+      var size = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y) || 0.1;
+      var pd = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y) / size;
+      handPinch[id] = handPinch[id] ? pd < 0.5 : pd < 0.32;
+      var a = P(4), b = P(8), c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      octx.strokeStyle = col; octx.fillStyle = col; octx.globalAlpha = 0.55; octx.lineWidth = 2;
+      octx.beginPath(); LINKS.forEach(function (l) { var s0 = P(l[0]), e0 = P(l[1]); octx.moveTo(s0.x, s0.y); octx.lineTo(e0.x, e0.y); }); octx.stroke();
+      octx.globalAlpha = 1;
+      for (var k = 0; k < 21; k++) { var p = P(k); octx.beginPath(); octx.arc(p.x, p.y, k % 4 === 0 ? 4 : 2.5, 0, 7); octx.fill(); }
+      octx.lineWidth = handPinch[id] ? 4 : 2; octx.beginPath(); octx.arc(c.x, c.y, handPinch[id] ? 11 : 17, 0, 7); octx.stroke();
+      setSlot(id, c.x, c.y, size, handPinch[id]);
     });
-    var n = Object.keys(seen).length; if (n) lastActive = now;
-    ['L', 'R'].forEach(function (id) {
-      if (seen[id] || !slots[id]) return;
-      var st = hstate[id]; if (st && now - st.seen < 220) return;
-      dropSlot(id); delete handPinch[id]; delete hstate[id];
-    });
-    $('#rHands').textContent = n + ' tracked';
+    ['L', 'R'].forEach(function (id) { if (!seen[id] && slots[id]) { dropSlot(id); delete handPinch[id]; } });
+    var n = Object.keys(seen).length; $('#rHands').textContent = n + ' tracked';
     setStatus(n ? 'HANDS ' + n : 'SHOW YOUR HAND');
     var any = Object.keys(slots).some(function (k) { return slots[k].down; });
     stage.classList.toggle('grabbing', any);
@@ -523,12 +500,12 @@ aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { 
   function loopCam() {
     if (!camOn) return;
     if (!busy && cam.readyState >= 2) { busy = true; tracker.send({ image: cam }).then(function () { busy = false; }, function () { busy = false; }); }
-    if (cam.requestVideoFrameCallback) cam.requestVideoFrameCallback(loopCam); else requestAnimationFrame(loopCam);
+    requestAnimationFrame(loopCam);
   }
   function stopCamera() {
     camOn = false; handsActive = false;
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null;
-    ['L', 'R'].forEach(dropSlot); handPinch = {}; hstate = {};
+    ['L', 'R'].forEach(dropSlot); handPinch = {};
     stage.classList.remove('cam', 'grabbing'); octx.clearRect(0, 0, stage.clientWidth, stage.clientHeight);
     $('#bCam').classList.remove('on'); setStatus('MOUSE MODE'); $('#rHands').textContent = 'off';
     hintEl.textContent = 'Click a shape to add it · drag shapes to move · drag empty space to orbit · scroll to zoom';
@@ -538,25 +515,19 @@ aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { 
     if (typeof Hands === 'undefined') { setStatus('HAND TRACKER FAILED TO LOAD', true); say('The hand tracker could not load.'); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setStatus('CAMERA NOT AVAILABLE HERE', true); say('Camera access is not available in this window. Open the standalone file in Chrome.'); return; }
     setStatus('STARTING CAMERA...');
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } }, audio: false }).then(function (s) {
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 }, audio: false }).then(function (s) {
       stream = s; cam.srcObject = s; return cam.play();
     }).then(function () {
       if (!tracker) {
         tracker = new Hands({ locateFile: function (f) { return 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/' + f; } });
-        tracker.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.55, minTrackingConfidence: 0.5 });
+        tracker.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.5 });
         tracker.onResults(onHands);
       }
       camOn = true; handsActive = true; ['mouse'].forEach(dropSlot);
       stage.classList.add('cam'); $('#bCam').classList.add('on'); setStatus('LOADING HAND MODEL...');
       hintEl.textContent = 'Pinch a dock shape to pull it out · pinch an object to carry it · second hand pinch to resize and twist';
-      say('Hand tracking online. Pinch a shape in the dock to begin.'); loopCam();
-    }).catch(function (err) {
-      stopCamera();
-      var reason = err && (err.name || err.message) || 'unknown error';
-      setStatus('CAMERA UNAVAILABLE', true);
-      hintEl.textContent = 'Camera error: ' + reason + '. Use Chrome on localhost/HTTPS and allow camera access.';
-      say('Camera could not start: ' + reason + '. Check browser permission and use localhost or HTTPS.');
-    });
+      say('Hand tracking online, ' + title + '. Pinch a shape from the dock whenever you are ready.'); loopCam();
+    }).catch(function () { stopCamera(); setStatus('CAMERA BLOCKED - USE MOUSE / TOUCH', true); say('Camera was blocked. Mouse and touch still work.'); });
   });
 
   /* ---------- commands (typed or spoken) ---------- */
@@ -565,25 +536,64 @@ aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { 
     var d = document.createElement('div'); d.className = cls; d.textContent = (cls === 'me' ? '> ' : '') + text; logEl.appendChild(d);
     while (logEl.children.length > 40) logEl.removeChild(logEl.firstChild); logEl.scrollTop = logEl.scrollHeight;
   }
-  var quietUntil = 0, chosenVoice = null;
+  var quietUntil = 0, chosenVoice = null, vPitch = 1, vRate = 1, title = 'sir';
+  try { title = localStorage.getItem('forge-title') || 'sir'; vPitch = parseFloat(localStorage.getItem('forge-pitch')) || 1; } catch (e) {}
+  var PREF = [/google uk english male/i, /microsoft ryan/i, /microsoft thomas/i, /microsoft george/i, /online \(natural\)/i, /\bdaniel\b/i, /\barthur\b/i, /\boliver\b/i, /\bjames\b/i, /en[-_]gb/i];
+  var NOTF = /female|hazel|susan|libby|sonia|serena|kate|martha|stephanie|fiona|moira|tessa|karen|samantha|zira|hedda/i;
+  function voices() { try { return window.speechSynthesis.getVoices().filter(function (v) { return /^en/i.test(v.lang); }); } catch (e) { return []; } }
+  var piperOK = false, speakingAudio = false, audioEl = null, voicePref = '';
+  try { voicePref = localStorage.getItem('forge-voice') || ''; } catch (e) {}
+  function usePiper() { return piperOK && (voicePref === '' || voicePref === '__piper'); }
   function pickVoice() {
-    try {
-      var vs = window.speechSynthesis.getVoices().filter(function (v) { return /^en/i.test(v.lang); });
-      chosenVoice = vs.filter(function (v) { return /(male|daniel|google uk english male|alex|arthur|james)/i.test(v.name); })[0] || vs[0] || null;
-    } catch (e) {}
+    var vs = voices(), sel = $('#voiceSel');
+    chosenVoice = vs.filter(function (v) { return v.name === voicePref; })[0] || null;
+    for (var i = 0; i < PREF.length && !chosenVoice; i++) chosenVoice = vs.filter(function (v) { return (PREF[i].test(v.name) || PREF[i].test(v.lang)) && !NOTF.test(v.name); })[0] || null;
+    chosenVoice = chosenVoice || vs[0] || null;
+    if (!sel) return; sel.innerHTML = '';
+    if (piperOK) { var po = document.createElement('option'); po.value = '__piper'; po.textContent = 'Piper British male (natural, local)'; sel.appendChild(po); }
+    vs.forEach(function (v) { var o = document.createElement('option'); o.value = v.name; o.textContent = v.name + ' (' + v.lang + ')'; sel.appendChild(o); });
+    sel.value = usePiper() ? '__piper' : (chosenVoice ? chosenVoice.name : '');
   }
   if (window.speechSynthesis) { pickVoice(); window.speechSynthesis.onvoiceschanged = pickVoice; }
-  function say(text, quiet) {
-    if (!text) return; logLine('ai', text);
-    if (voiceOn && window.speechSynthesis && !quiet) {
-      try {
-        var spoken = String(text).replace(/[*_`#>]/g, '').slice(0, 420), u = new SpeechSynthesisUtterance(spoken);
-        if (chosenVoice) u.voice = chosenVoice; u.rate = 1.02; u.pitch = 0.85;
-        u.onend = function () { quietUntil = Date.now() + 400; awakeUntil = Date.now() + 15000; };
-        window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
-      } catch (e) {}
-    }
+  try { fetch('/tts_status').then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) { piperOK = true; pickVoice(); } }).catch(function () {}); } catch (e) {}
+  var LINES = { 'Yes?': 'Yes, {t}?', 'Undone.': 'Undone, {t}.', 'Nothing to undo.': 'There is nothing to undo, {t}.', 'Object removed.': 'Removed, {t}.', 'Nothing to delete.': 'There is nothing to delete, {t}.', 'Voice off.': 'Standing by, {t}.', 'Connected to Ollama.': 'Connected to Ollama. At your disposal, {t}.' };
+  function persona(t) { var s = LINES[t] || (/^Added /.test(t) ? 'Certainly, {t}. ' + t : t); return s.split('{t}').join(title); }
+  function greet() { var h = new Date().getHours(); return h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+  function speakBrowser(spoken) {
+    if (!window.speechSynthesis) return;
+    try {
+      var parts = spoken.match(/[^.!?]+[.!?]*/g) || [spoken]; window.speechSynthesis.cancel();
+      (function next(i) {
+        if (i >= parts.length) { quietUntil = Date.now() + 700; return; }
+        var u = new SpeechSynthesisUtterance(parts[i].trim());
+        if (chosenVoice) { u.voice = chosenVoice; u.lang = chosenVoice.lang; } u.rate = vRate; u.pitch = vPitch;
+        u.onend = function () { setTimeout(function () { next(i + 1); }, 420); }; /* ~0.45 s between sentences, measured from the reference clip */
+        window.speechSynthesis.speak(u);
+      })(0);
+    } catch (e) {}
   }
+  function speakPiper(spoken) {
+    fetch('/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: spoken }) })
+      .then(function (r) { if (!r.ok) throw new Error('tts'); return r.blob(); })
+      .then(function (bl) {
+        if (audioEl) audioEl.pause();
+        audioEl = new Audio(URL.createObjectURL(bl)); speakingAudio = true;
+        audioEl.onended = audioEl.onerror = function () { speakingAudio = false; quietUntil = Date.now() + 700; };
+        return audioEl.play();
+      }).catch(function () { speakingAudio = false; piperOK = false; pickVoice(); speakBrowser(spoken); });
+  }
+  function say(text, quiet, force) {
+    if (!text) return; text = persona(text); logLine('ai', text);
+    if (!(voiceOn || force) || quiet) return;
+    var spoken = String(text).replace(/[*_`#>]/g, '').slice(0, 420);
+    if (usePiper()) speakPiper(spoken); else speakBrowser(spoken);
+  }
+  $('#voiceSel').addEventListener('change', function (ev) { try { localStorage.setItem('forge-voice', ev.target.value); } catch (e) {} voicePref = ev.target.value; pickVoice(); });
+  $('#pitchR').value = vPitch;
+  $('#pitchR').addEventListener('input', function (ev) { vPitch = parseFloat(ev.target.value) || 1; try { localStorage.setItem('forge-pitch', String(vPitch)); } catch (e) {} });
+  $('#titleIn').value = title;
+  $('#titleIn').addEventListener('input', function (ev) { title = ev.target.value.trim() || 'sir'; try { localStorage.setItem('forge-title', title); } catch (e) {} });
+  $('#voiceTest').addEventListener('click', function () { say('Good to see you, {t}. All systems are nominal.'.replace('{t}', title), false, true); });
   var SHAPES = { cube: 'cube', box: 'cube', sphere: 'sphere', ball: 'sphere', cylinder: 'cylinder', cone: 'cone', torus: 'torus', ring: 'torus', donut: 'torus', pyramid: 'pyramid' };
   var NUMS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };
   function target1() { return selected || objs[objs.length - 1] || null; }
@@ -592,9 +602,6 @@ aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { 
   }
   function runLocal(raw) {
     var t = String(raw).toLowerCase().replace(/[.,!?]/g, ' ').replace(/^\s*(hey |ok |okay )?forge\s+/, '').trim();
-    t = t.replace(/\b(cute|cue|queue|kube|cubed|cubic)\b/g, 'cube').replace(/\b(spear|spare|sfear|fear)\b/g, 'sphere')
-      .replace(/\b(taurus|torres|taurus)\b/g, 'torus').replace(/\b(pyramids?|period)\b/g, 'pyramid').replace(/\b(cohen|kone|code)\b/g, 'cone')
-      .replace(/^(ad|at|and|had)\s/, 'add ').replace(/\b(read|rid)\b/g, 'red').replace(/\b(blew)\b/g, 'blue');
     if (!t) return;
     var cm = t.match(/\b(red|green|blue|amber|orange|pink|white|cyan|purple|yellow)\b/);
     var am = t.match(/\b(add|create|make|spawn|build|give me)\s+(?:(\d+|a|an|one|two|three|four|five)\s+)?(?:(red|green|blue|amber|orange|pink|white|cyan|purple|yellow)\s+)?(cube|box|sphere|ball|cylinder|cone|torus|ring|donut|pyramid)s?\b/);
@@ -610,6 +617,11 @@ aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { 
     if (/\b(delete|remove|destroy|trash)\b/.test(t)) {
       var o = target1(); if (!o) { say('Nothing to delete.'); return; } removeObj(o); history.push({ t: 'del', o: o }); save(); say('Object removed.'); return;
     }
+    if (/\b(status|report|diagnostics?|system check|how are we)\b/.test(t)) {
+      var ai = brain === 'sample' ? 'Claude, built in' : brain === 'ollama' ? 'Ollama, ' + olSel.value : 'offline';
+      say('All systems nominal, {t}. ' + objs.length + (objs.length === 1 ? ' object' : ' objects') + ' in the scene. Hand tracking ' + (handsActive ? 'active' : 'standing by') + '. Voice ' + (voiceOn ? 'online' : 'off') + '. AI core: ' + ai + '. Grid snap ' + (snapOn ? 'on' : 'off') + '.'.replace('{t}', title));
+      return;
+    }
     if (/\bsnap\b/.test(t)) { setSnap(!/\boff\b/.test(t)); say('Grid snap ' + (snapOn ? 'on' : 'off') + '.'); return; }
     if (/\b(bigger|larger|grow|enlarge|scale up)\b/.test(t)) { var b = target1(); if (!b) { say('Nothing to resize.'); return; } history.push({ t: 'xf', o: b, s: snapshot(b) }); b.group.scale.multiplyScalar(1.25); save(); say('Scaled up.'); return; }
     if (/\b(smaller|shrink|reduce|scale down)\b/.test(t)) { var s2 = target1(); if (!s2) { say('Nothing to resize.'); return; } history.push({ t: 'xf', o: s2, s: snapshot(s2) }); s2.group.scale.multiplyScalar(0.8); save(); say('Scaled down.'); return; }
@@ -618,115 +630,36 @@ aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { 
     if (cm && t.split(/\s+/).length <= 5) { var c = target1(); if (!c) { curColor = PALETTE[cm[1]]; say('New objects will be ' + cm[1] + '.'); return; } recolor(c, cm[1]); say('Coloured it ' + cm[1] + '.'); return; }
     return false;
   }
-
+  $('#cmdForm').addEventListener('submit', function (e) {
+    e.preventDefault(); var inp = $('#cmdIn'), v = inp.value.trim(); if (!v) return; logLine('me', v); inp.value = ''; handle(v);
+  });
 
   /* voice */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, micOn = false;
-  var talkBtn = $('#talk'), heardEl = $('#heardLine'), micRestartTimer = null, lastStart = 0, rapidEnds = 0;
-  function micUI(on) {
-    $('#bMic').classList.toggle('on', on); talkBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    talkBtn.textContent = on ? 'Listening — tap to stop' : 'Start listening';
-  }
-  function stopMic(msg) {
-    micOn = false; voiceOn = false;
-    if (micRestartTimer) { clearTimeout(micRestartTimer); micRestartTimer = null; }
-    if (rec) {
-      rec.onend = null;
-      try { rec.stop(); } catch (e) {}
-      rec = null;
-    }
-    micUI(false);
-    if (msg) say(msg, true);
-  }
-  var micPermissionPending = false;
-  function startMic(greet) {
-    if (!SR) { heardEl.textContent = 'Voice recognition is not supported by this browser.'; return; }
-    if (micOn || micPermissionPending) return;
-    if (greet) rapidEnds = 0;
-    micPermissionPending = true;
+  if (!SR) $('#bMic').hidden = true;
+  $('#bMic').addEventListener('click', function () {
+    if (micOn) { micOn = false; voiceOn = false; try { rec.stop(); } catch (e) {} $('#bMic').classList.remove('on'); say('Voice off.', true); return; }
     try {
-      // Use the browser speech-recognition permission flow only. Do not call
-      // getUserMedia as well: that creates a second independent permission request.
-      rec = new SR();
-      rec.continuous = true;
-      rec.interimResults = true;
-      rec.maxAlternatives = 3;
-      rec.lang = /^en/i.test(navigator.language || '') ? navigator.language : 'en-US';
+      rec = new SR(); rec.continuous = true; rec.interimResults = false; rec.lang = 'en-US';
       rec.onresult = function (ev) {
-        var interim = '';
-        for (var i = ev.resultIndex; i < ev.results.length; i++) {
-          var r = ev.results[i], tx = r[0].transcript.trim();
-          if (r.isFinal) {
-            for (var k = 0; k < r.length; k++) {
-              if (WAKE.test(r[k].transcript.toLowerCase())) { tx = r[k].transcript.trim(); break; }
-            }
-            heardEl.textContent = '“' + tx + '”';
-            heard(tx);
-          } else interim += tx + ' ';
-        }
-        if (interim) heardEl.textContent = interim.trim() + '…';
+        for (var i = ev.resultIndex; i < ev.results.length; i++) if (ev.results[i].isFinal) heard(ev.results[i][0].transcript.trim());
       };
-      rec.onerror = function (ev) {
-        var reason = ev && ev.error || 'unknown';
-        if (reason === 'no-speech' || reason === 'aborted') return;
-        heardEl.textContent = reason === 'not-allowed' || reason === 'service-not-allowed'
-          ? 'Microphone permission was blocked. Set Microphone to Allow in Chrome site settings.'
-          : reason === 'network'
-            ? 'Chrome speech recognition needs an internet connection.'
-            : 'Voice recognition error: ' + reason;
-        if (reason === 'not-allowed' || reason === 'service-not-allowed' || reason === 'audio-capture') {
-          micOn = false; voiceOn = false; micUI(false);
-        }
-      };
-      rec.onend = function () {
-        if (!micOn) return;
-        // Chrome ends sessions on its own after silence or a hiccup. Restart quietly,
-        // but give up if sessions keep dying straight away (blocked mic, no network).
-        rapidEnds = (Date.now() - lastStart < 1500) ? rapidEnds + 1 : 0;
-        if (rapidEnds >= 4) {
-          micOn = false; voiceOn = false; rec = null; micUI(false);
-          heardEl.textContent = 'Listening keeps stopping. Check your internet and microphone, then press Start listening.' + (location.protocol === 'file:' ? ' Tip: open this page from http://localhost so Chrome remembers the mic permission.' : '');
-          return;
-        }
-        micRestartTimer = setTimeout(function () {
-          micRestartTimer = null; if (!micOn) return;
-          micOn = false; rec = null; micPermissionPending = false; startMic(false);
-        }, 300);
-      };
-      lastStart = Date.now();
-      rec.start();
-      micOn = true; voiceOn = true;
-      micUI(true);
-      if (greet || !heardEl.textContent) heardEl.textContent = 'Listening. Say “Forge” followed by a command.';
-      if (greet) say('Voice online. Say Forge, then your request.');
-    } catch (e) {
-      micOn = false; voiceOn = false; micUI(false);
-      heardEl.textContent = 'Could not start speech recognition: ' + (e && (e.name || e.message) || 'unknown error');
-      rec = null;
-    } finally {
-      micPermissionPending = false;
-    }
-  }
-  var dict = null, dictOn = false, srBroken = false;
-  var WAKE = /\b(hey |ok |okay )?(forge|forged|forges|fords?|forj|gorge|george|porge|fudge|jarvis)\b[,.:!\s]*/i;
-  function toggleMic() {
-    if (micOn) stopMic('Voice off.'); else startMic(true);
-  }
-  $('#bMic').title = 'Microphone is used only for voice commands';
-  talkBtn.title = 'Click to grant microphone access and start voice commands';
-  $('#bMic').addEventListener('click', toggleMic);
-  talkBtn.addEventListener('click', toggleMic);
-  if (!SR) { $('#bMic').hidden = true; talkBtn.disabled = true; heardEl.textContent = 'Voice commands need Chrome, Edge or Safari.'; }
+      rec.onerror = function (ev) { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { micOn = false; voiceOn = false; $('#bMic').classList.remove('on'); say('Microphone was blocked here. Typed commands still work.', true); } };
+      rec.onend = function () { if (micOn) { try { rec.start(); } catch (e) {} } };
+      micOn = true; voiceOn = true; rec.start(); $('#bMic').classList.add('on'); say(greet() + ', ' + title + '. Systems are online. How may I assist?');
+    } catch (e) { micOn = false; voiceOn = false; say('Voice is not available in this window.', true); }
+  });
 
-  /* ---------- free local assistant brain (Ollama) ---------- */
-  var brain = null, aiBusy = false, convo = [], awakeUntil = 0;
-  var aiStateEl = $('#aiState');
-  var SYSTEM = 'You are Forge, the voice assistant of a holographic 3D build console. You are calm, quick and a little dry, like a lab AI. The user builds 3D scenes with hand gestures, voice and typing, and you can change the scene by calling tools. ' +
-    'Your reply is spoken aloud, so use one to three short plain sentences with no markdown and no lists unless the user asks for detail. ' +
-    'Answer general questions from your own knowledge. If a question needs live information you cannot access (news, prices, weather, today\'s events), say so briefly instead of guessing. ' +
-    'When asked to build something, compose it from the shapes cube, sphere, cylinder, cone, pyramid and torus with sensible proportions and several colours, and add all parts in ONE add_objects call. ' +
-    'Refer to existing objects by their index in the scene JSON. Do not call tools for pure questions. After using tools, confirm briefly what you did.';
+  /* ---------- assistant brain ---------- */
   var COLOR_NAMES = Object.keys(PALETTE), SHAPE_NAMES = ['cube', 'sphere', 'cylinder', 'cone', 'pyramid', 'torus'];
+  var brain = null, sampleFn = null, toolsOk = true, aiBusy = false, convo = [], awakeUntil = 0;
+  var aiStateEl = $('#aiState'), keyRow = $('#keyRow'), olSel = $('#olModel'), olNote = $('#olNote'), OL = 'http://localhost:11434';
+  function SYS() {
+    return 'You are Forge, the onboard AI of a holographic 3D workshop. You also answer to the name Jarvis if the user uses it. Your manner is that of a composed, impeccably polite British butler-engineer: formal courtesy, dry understated wit, quiet competence. ' +
+      'Address the user as "' + title + '" now and then, not in every sentence. Never gush, never use exclamation marks or emojis, never say "As an AI". Prefer crisp status-report phrasing such as "Certainly. Twelve components placed." When the user errs or asks something obvious, a mild, affectionate dry remark is welcome. When you must decline or cannot know something, say so plainly and politely. ' +
+      'Your reply is spoken aloud: one to three short sentences of roughly eight to twelve words each, plain words, statements that end decisively, no markdown or lists unless asked. Answer general questions from your own knowledge like a very well-informed assistant. If something needs live data you cannot access (news, prices, weather), say so briefly rather than guess. ' +
+      'You control the scene with tools. When asked to build something, compose it from cube, sphere, cylinder, cone, pyramid and torus with sensible proportions and several colours, adding all parts in ONE add_objects call. Refer to existing objects by their index in the scene JSON. Do not call tools for pure questions. After using tools, state the result first in a few words, then add at most one short, useful observation or next-step suggestion (a proportion that looks off, a sensible addition), or a plain warning if a request is likely to go wrong. Be proactive but never chatty.';
+  }
   function colorNameOf(hex) { for (var k in PALETTE) if (PALETTE[k] === hex) return k; return '#' + hex.toString(16); }
   function sceneJSON() {
     return JSON.stringify({ objects: objs.map(function (o, i) { var p = o.group.position, s = o.group.scale;
@@ -734,7 +667,6 @@ aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { 
   }
   function num(v, d) { v = Number(v); return isFinite(v) ? v : d; }
   var DEG = PI / 180;
-  function userTurn(t) { return t + '\\n\\n[Current scene JSON: ' + sceneJSON() + ']'; }
   var TOOLS = [
     { name: 'add_objects',
       description: 'Add shapes to the 3D scene. A default cube is 1.1 units wide. The floor is at y=-2.5 and the comfortable build area is about x and z in [-5,5], y in [-2.5,4]. Use many parts to build things such as a house, tower or snowman. Returns the indices of the new objects.',
@@ -793,83 +725,44 @@ aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { 
     for (var i = 0; i < TOOLS.length; i++) if (TOOLS[i].name === name) { try { return String(TOOLS[i].run(inp || {})); } catch (e) { return 'Error: ' + (e && e.message || e); } }
     return 'Error: unknown tool';
   }
-  var OLLAMA = 'http://localhost:11434', localModel = 'qwen2.5:3b';
-  async function viaLocal(text) {
-    var messages = [{ role: 'system', content: SYSTEM }]
-      .concat(convo.map(function (m) { return { role: m.role, content: m.content }; }),
-      [{ role: 'user', content: userTurn(text) }]);
-    var tools = TOOLS.map(function (t) {
-      return { type: 'function', function: { name: t.name, description: t.description, parameters: t.inputSchema } };
-    });
-    for (var round = 0; round < 6; round++) {
-      var r = await fetch(OLLAMA + '/api/chat', {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ model: localModel, stream: false, messages: messages, tools: tools,
-          options: { num_ctx: 8192, temperature: 0.3 } })
-      });
-      if (!r.ok) {
-        var et = ''; try { et = await r.text(); } catch (e) {}
-        throw /tool|function/i.test(et) ? { code: 'notools' } : { code: 'http', status: r.status };
-      }
-      var j = await r.json(), msg = j.message || {};
-      messages.push(msg);
-      var calls = msg.tool_calls || [];
-      if (!calls.length) return String(msg.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-      calls.forEach(function (c) {
-        var args = c.function.arguments;
-        if (typeof args === 'string') { try { args = JSON.parse(args); } catch (e) { args = {}; } }
-        messages.push({ role: 'tool', tool_name: c.function.name, content: runTool(c.function.name, args) });
-      });
-    }
-    return 'Done.';
-  }
-  function findLocal() {
-    fetch(OLLAMA + '/api/tags').then(function (r) {
-      if (!r.ok) throw new Error('Ollama unavailable');
-      return r.json();
-    }).then(function (j) {
-      var names = (j.models || []).map(function (m) { return m.name; });
-      var preferred = ['qwen2.5:3b', 'qwen2.5:3b-instruct', 'qwen2.5:7b', 'qwen3:4b'];
-      var pick = '';
-      preferred.some(function (candidate) {
-        var found = names.find(function (n) { return n === candidate || n.indexOf(candidate + '-') === 0; });
-        if (found) { pick = found; return true; }
-        return false;
-      });
-      if (!pick) {
-        brain = null;
-        aiStateEl.textContent = 'AI: install model — ollama pull qwen2.5:3b';
-        return;
-      }
-      localModel = pick; brain = 'local'; refreshBrainUI();
-      say('Free local AI online: ' + pick + '.', true);
-    }).catch(function () {
-      brain = null;
-      aiStateEl.textContent = 'AI: Ollama not detected. Install Ollama, then run: ollama serve';
-      setTimeout(findLocal, 8000);
-    });
+  function tierFor(t) { return (/\b(explain|why|how|what is|what's|whats|compare|plan|design|build|construct|history|difference|research|teach|calculate|recommend)\b/i.test(t) || t.length > 90) ? 'default' : 'quick'; }
+  function userTurn(t) { return t + '\n\n[Current scene JSON: ' + sceneJSON() + ']'; }
+
+  function viaSample(text) {
+    var turns = [{ role: 'user', content: SYS() }].concat(convo, [{ role: 'user', content: userTurn(text) }]);
+    var opts = { modelTier: tierFor(text), cache: false };
+    if (toolsOk) opts.tools = TOOLS.map(function (t) { return { name: t.name, description: t.description, inputSchema: t.inputSchema, execute: function (i) { return t.run(i || {}); } }; });
+    else delete opts.cache;
+    if (toolsOk) delete opts.cache;
+    return sampleFn(turns, opts).then(function (r) { return r.text; });
   }
   function errText(e) {
-    if (e && e.code === 'notools') return 'This model cannot use the 3D tools reliably. Try: ollama pull qwen2.5:3b';
-    if (e && e.code === 'http') return 'Local AI error (' + e.status + '). Check that Ollama is running and the model is installed.';
-    return 'I could not reach the local AI. Check that Ollama is running.';
+    var c = e && e.code;
+    if (c === 'http') return e.status === 401 ? 'That API key was rejected.' : 'The AI service returned an error (' + e.status + ').';
+    if (c === 'not_granted') return 'AI access was declined for this page. Reload to be asked again.';
+    if (c === 'rate_limited') return 'I am rate limited right now. Try again in a moment.';
+    if (c === 'sampling_disabled') return 'Claude is not enabled for this account.';
+    if (c === 'ollama_down') return 'I cannot reach Ollama. Check that it is running, then press Connect.';
+    if (c === 'ollama_model') return 'Ollama does not have that model. Pick another one in the Assistant panel.';
+    if (c === 'ollama_tools') return 'That model cannot use tools. Pick llama3.1, llama3.2 or qwen2.5.';
+    if (c === 'cancelled') return '';
+    return 'I could not reach my AI brain just now.';
   }
   async function askAI(text) {
     if (aiBusy) { say('One moment, still working on the last request.'); return; }
     aiBusy = true; setStatus('THINKING...');
     try {
-      var reply = await viaLocal(text);
-      convo.push({ role: 'user', content: text }, { role: 'assistant', content: reply || 'Done.' });
-      convo = convo.slice(-8);
+      var reply = brain === 'sample' ? await viaSample(text) : await viaOllama(text);
+      reply = String(reply || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+      convo.push({ role: 'user', content: text }, { role: 'assistant', content: reply || 'Done.' }); convo = convo.slice(-8);
       say(reply || 'Done.');
-    } catch (e) { say(errText(e)); }
+    } catch (e) { var m = errText(e); if (m) say(m); }
     aiBusy = false; setStatus(handsActive ? 'HANDS' : 'MOUSE MODE');
   }
   function handle(raw) {
     var t = String(raw).trim(); if (!t) return;
     if (t.split(/\s+/).length <= 6 || !brain) { if (runLocal(t) !== false) return; }
-    if (brain === 'local') askAI(t);
-    else say('Local AI is not connected. Install Ollama and run: ollama pull qwen2.5:3b');
+    if (brain) askAI(t); else say('I did not catch that. Basic commands: add a red cube, make it blue, bigger, smaller, delete, undo, snap on, clear. For open questions I need my AI brain: start Ollama and press Connect in the Assistant panel.');
   }
   function chime() {
     try {
@@ -880,21 +773,73 @@ aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { 
   }
   function heard(tx) {
     if (!tx) return; var lo = tx.toLowerCase(), now = Date.now();
-    if (now < quietUntil || (window.speechSynthesis && window.speechSynthesis.speaking)) return;
-    var m = lo.match(WAKE), wakeOn = $('#wakeChk').checked;
-    if (wakeOn && !m && now > awakeUntil) { heardEl.textContent = '\u201C' + tx + '\u201D \u2014 start with \u201CForge\u201D'; return; }
+    if (now < quietUntil || speakingAudio || (window.speechSynthesis && window.speechSynthesis.speaking)) return;
+    var m = lo.match(/\b(forge|jarvis)\b[,.:!\s]*/), wakeOn = $('#wakeChk').checked;
+    if (wakeOn && !m && now > awakeUntil) return;
     var cmd = m ? lo.slice(m.index + m[0].length).trim() : lo;
-    logLine('me', tx); chime(); awakeUntil = now + 20000;
+    logLine('me', tx); chime(); awakeUntil = now + 8000;
     if (!cmd) { say('Yes?'); return; }
     handle(cmd);
   }
   function refreshBrainUI() {
-    aiStateEl.textContent = brain === 'local'
-      ? 'AI: ' + localModel + ' (free, local, no API key)'
-      : 'AI: waiting for Ollama — install Qwen 2.5 3B';
+    aiStateEl.textContent = brain === 'sample' ? 'AI: Claude, built in' : brain === 'ollama' ? 'AI: Ollama, local · ' + olSel.value : 'AI: offline, basic commands only';
+    keyRow.hidden = brain === 'sample';
   }
+  async function viaOllama(text) {
+    var model = olSel.value; if (!model) throw { code: 'ollama_model' };
+    var messages = [{ role: 'system', content: SYS() }].concat(convo.map(function (m) { return { role: m.role, content: m.content }; }), [{ role: 'user', content: userTurn(text) }]);
+    var tools = TOOLS.map(function (t) { return { type: 'function', function: { name: t.name, description: t.description, parameters: t.inputSchema } }; });
+    for (var round = 0; round < 6; round++) {
+      var r;
+      try {
+        r = await fetch(OL + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ model: model, messages: messages, tools: tools, stream: false, options: { temperature: 0.3 } }) });
+      } catch (e) { throw { code: 'ollama_down' }; }
+      if (!r.ok) {
+        var body = ''; try { body = await r.text(); } catch (e) {}
+        if (r.status === 404) throw { code: 'ollama_model' };
+        if (/tool/i.test(body)) throw { code: 'ollama_tools' };
+        throw { code: 'http', status: r.status };
+      }
+      var j = await r.json(), m = j.message || {}; messages.push(m);
+      var calls = m.tool_calls || [];
+      if (!calls.length) return m.content || '';
+      calls.forEach(function (c) {
+        var f = c.function || {}, args = f.arguments;
+        if (typeof args === 'string') { try { args = JSON.parse(args); } catch (e) { args = {}; } }
+        messages.push({ role: 'tool', tool_name: f.name, content: runTool(f.name, args) });
+      });
+    }
+    return 'Done.';
+  }
+  function connectOllama(quiet) {
+    olNote.textContent = 'Looking for Ollama...';
+    return fetch(OL + '/api/tags').then(function (r) { return r.json(); }).then(function (j) {
+      var names = (j.models || []).map(function (m) { return m.name; });
+      olSel.innerHTML = ''; names.forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; olSel.appendChild(o); });
+      if (!names.length) { brain = null; olNote.textContent = 'Ollama is running but has no models. In a terminal run: ollama pull llama3.1'; refreshBrainUI(); return; }
+      var saved = ''; try { saved = localStorage.getItem('forge-ol-model') || ''; } catch (e) {}
+      var pick = names.indexOf(saved) >= 0 ? saved : (names.filter(function (n) { return /llama3|qwen2\.5|qwen3|mistral-nemo/.test(n); })[0] || names[0]);
+      olSel.value = pick; brain = 'ollama'; olNote.textContent = 'Connected. Runs on your own computer, free, no usage limits.'; refreshBrainUI();
+      if (!quiet) say('Connected to Ollama.', true);
+    }).catch(function () {
+      brain = null; olNote.textContent = 'Cannot reach Ollama at ' + OL + '. Start it, and open this page with start_forge.py so the browser is allowed to talk to it.';
+      refreshBrainUI(); if (!quiet) say('I cannot reach Ollama. Check that it is running.', true);
+    });
+  }
+  $('#olBtn').addEventListener('click', function () { connectOllama(false); });
+  olSel.addEventListener('change', function () { try { localStorage.setItem('forge-ol-model', olSel.value); } catch (e) {} refreshBrainUI(); });
+  function initKey() { if (brain !== 'sample') connectOllama(true); else refreshBrainUI(); }
   refreshBrainUI();
-  findLocal();
+  if (window.claude && window.claude.use) {
+    window.claude.use('sample').then(function (s) {
+      if (s) {
+        sampleFn = s; brain = 'sample';
+        if (s.limits) s.limits().then(function (l) { toolsOk = !!(l && l.tools); }, function () { toolsOk = false; });
+      }
+      initKey();
+    }, initKey);
+  } else initKey();
 
   /* ---------- bar buttons ---------- */
   function setSnap(on) { snapOn = on; $('#bSnap').classList.toggle('on', on); $('#rSnap').textContent = on ? '0.5 units' : 'off'; if (on) objs.forEach(snapObj); save(); }
@@ -909,14 +854,12 @@ aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { 
   });
   $('#bUndo').addEventListener('click', function () { say(undo() ? 'Undone.' : 'Nothing to undo.', true); });
   $('#bClear').addEventListener('click', function () { runLocal('clear'); });
-  var dl = null; if (window.claude && window.claude.use) window.claude.use('downloads').then(function (d) { dl = d; }, function () {});
   $('#bShot').addEventListener('click', function () {
     try {
       var c = document.createElement('canvas'); c.width = glc.width; c.height = glc.height; var x = c.getContext('2d');
       x.fillStyle = '#04100f'; x.fillRect(0, 0, c.width, c.height); x.drawImage(glc, 0, 0);
-      var url = c.toDataURL('image/png');
-      var a = document.createElement('a'); a.href = url; a.download = 'forge-build.png'; document.body.appendChild(a); a.click(); a.remove();
-      say('Image saved.', true);
+      var a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'forge-build.png'; document.body.appendChild(a); a.click(); a.remove();
+      say('Image saved if your browser allows downloads here.', true);
     } catch (e) { say('Could not save the image here.', true); }
   });
 
@@ -934,7 +877,7 @@ aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { 
     requestAnimationFrame(frame);
     var dt = Math.min((now - last) / 1000, 0.1); last = now; fpsAcc += dt; fpsN++;
     if (fpsAcc > 0.5) { $('#rFps').textContent = Math.round(fpsN / fpsAcc) + ' fps'; fpsAcc = 0; fpsN = 0; }
-    timeU.value += dt; applyModifiers(); animateAlive(dt, now); placeCamera();
+    timeU.value += dt; applyModifiers(); placeCamera();
     var keys = Object.keys(slots), anyGrab = false, overTrash = false;
     dockBtns.forEach(function (b) { b.classList.remove('hot'); });
     hover = null;
@@ -957,8 +900,14 @@ aside .panel:nth-child(2) { animation-delay: .1s; } aside .panel:nth-child(3) { 
   }
 
   var how = load();
-  logLine('ai', 'Forge online. ' + (how === 'restored' ? 'Your last build is back.' : 'A starter build is loaded. Clear it any time.'));
-  logLine('ai', 'Ask me anything, or tell me what to build. Say "Forge" when voice is on.');
+  var bootLines = [
+    'Forge core initialising.',
+    'Display online. ' + objs.length + ' objects ' + (how === 'restored' ? 'restored from your last build.' : 'loaded as a starter build.'),
+    'Hand tracking standing by. Press Camera to engage.',
+    function () { return 'AI core: ' + (brain === 'sample' ? 'Claude, built in.' : brain === 'ollama' ? 'Ollama, ' + olSel.value + '.' : 'offline. Basic commands only.'); },
+    'Say "Forge" with voice on, or type below.'
+  ];
+  bootLines.forEach(function (l, i) { setTimeout(function () { logLine('ai', typeof l === 'function' ? l() : l); }, 350 * i + (i === 3 ? 900 : 0)); });
   requestAnimationFrame(frame);
 })();
 </script>
